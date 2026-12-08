@@ -7,11 +7,20 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const path = require("path");
 const requireAuth = require("./auth");
+const connectToDatabase = require("./db");
 const { User, Question, Attempt } = require("./models");
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectToDatabase();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 function createToken(userId) {
   return jwt.sign({ sub: userId }, process.env.JWT_SECRET, { expiresIn: "7d" });
@@ -172,7 +181,7 @@ async function start() {
   if (!process.env.MONGODB_URI || !process.env.JWT_SECRET) {
     throw new Error("Set MONGODB_URI and JWT_SECRET in your .env file before starting the server.");
   }
-  await mongoose.connect(process.env.MONGODB_URI);
+  await connectToDatabase();
   const port = process.env.PORT || 5000;
   app.listen(port, () => console.log(`API listening on port ${port}`));
 }
